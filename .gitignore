@@ -21,3 +21,13 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 '@ | Set-Content -Path .gitignore -Encoding utf8
+
+# Generated Prisma Client
+backend/src/generated/prisma/
+
+# Environment files
+.env
+.env.*
+!.env.example
+# Generated Prisma Client
+backend/src/generated/prisma/

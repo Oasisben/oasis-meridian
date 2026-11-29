@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Define your models here
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(SALES_REP)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdLeads    Lead[]           @relation("LeadCreator")
+  leadAssignments LeadAssignment[] @relation("LeadAssignee")
+  assignmentsMade LeadAssignment[] @relation("AssignmentActor")
+
+  statusChanges LeadStatusHistory[]
+
+  leadNotes         LeadNote[]
+  activitiesCreated Activity[] @relation("ActivityCreator")
+  activitiesAssigned Activity[] @relation("ActivityAssignee")
+}
+
+model Lead {
+  id              String          @id @default(uuid())
+  firstName       String
+  lastName        String
+  email           String?
+  phone           String
+  source          LeadSource      @default(OTHER)
+  status          LeadStatus      @default(NEW)
+  propertyType    PropertyType?
+  transactionType TransactionType?
+  preferredLocation String?
+  budgetMin       Decimal?        @db.Decimal(15, 2)
+  budgetMax       Decimal?        @db.Decimal(15, 2)
+  timeline        String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  createdById       String
+  createdBy         User             @relation("LeadCreator", fields: [createdById], references: [id])
+  assignments       LeadAssignment[]
+
+  statusHistory   LeadStatusHistory[]
+
+  notes      LeadNote[]
+  activities Activity[]
+
+  @@index([status, createdAt])
+  @@index([source])
+  @@index([phone])
+  
+}
+
+model LeadAssignment {
+  id           String    @id @default(uuid())
+  leadId       String
+  userId       String
+  assignedById String
+  isPrimary    Boolean   @default(false)
+  assignedAt   DateTime  @default(now())
+  endedAt      DateTime?
+
+  lead         Lead      @relation(fields: [leadId], references: [id])
+  user         User      @relation("LeadAssignee", fields: [userId], references: [id])
+  assignedBy   User      @relation("AssignmentActor", fields: [assignedById], references: [id])
+
+  @@index([leadId, endedAt])
+  @@index([userId, endedAt])
+}
+
+model LeadStatusHistory {
+  id          String     @id @default(uuid())
+  leadId      String
+  changedById String
+  oldStatus   LeadStatus?
+  newStatus   LeadStatus
+  note        String?
+  changedAt   DateTime   @default(now())
+
+  lead        Lead       @relation(fields: [leadId], references: [id])
+  changedBy   User       @relation(fields: [changedById], references: [id])
+
+  @@index([leadId, changedAt])
+}
+
+model LeadNote {
+  id        String   @id @default(uuid())
+  leadId    String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lead      Lead     @relation(fields: [leadId], references: [id])
+  author    User     @relation(fields: [authorId], references: [id])
+
+  @@index([leadId, createdAt])
+}
+
+model Activity {
+  id           String         @id @default(uuid())
+  leadId       String
+  createdById  String
+  assignedToId String?
+  type         ActivityType
+  title        String
+  description  String?
+  status       ActivityStatus @default(PENDING)
+  dueAt        DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  lead         Lead           @relation(fields: [leadId], references: [id])
+  createdBy    User           @relation("ActivityCreator", fields: [createdById], references: [id])
+  assignedTo   User?          @relation("ActivityAssignee", fields: [assignedToId], references: [id])
+
+  @@index([leadId, createdAt])
+  @@index([assignedToId, status, dueAt])
+}
+
+//enums
+enum UserRole {
+  ADMIN
+  SALES_REP
+}
+
+enum LeadSource {
+  WHATSAPP
+  INSTAGRAM
+  FACEBOOK
+  WEBSITE
+  REFERRAL
+  PHONE_CALL
+  WALK_IN
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  INSPECTION_SCHEDULED
+  NEGOTIATING
+  CONVERTED
+  LOST
+}
+
+enum PropertyType {
+  LAND
+  RESIDENTIAL
+  COMMERCIAL
+  INDUSTRIAL
+  OTHER
+}
+
+enum TransactionType {
+  SALE
+  RENT
+  LEASE
+}
+
+enum ActivityType {
+  CALL
+  WHATSAPP
+  EMAIL
+  MEETING
+  INSPECTION
+  FOLLOW_UP
+  OTHER
+}
+
+enum ActivityStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
