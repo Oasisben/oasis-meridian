@@ -1,4 +1,8 @@
+
 import express from "express";
+import { prisma } from "./lib/prisma.js";
+import authRoutes from "./routes/auth.routes.js";
+import leadsRoutes from "./routes/leads.routes.js";
 
 const app = express();
 const PORT = 5000;
@@ -6,12 +10,34 @@ const PORT = 5000;
 // Middleware
 app.use(express.json());
 
+// Routes
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/leads", leadsRoutes);
+
 // Health check endpoint
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "success",
     message: "Oasis Meridian API is running",
   });
+});
+
+app.get("/api/db-health", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+
+    res.status(200).json({
+      status: "success",
+      message: "Database connection is working",
+    });
+  } catch (error) {
+    console.error("Database connection failed:", error);
+
+    res.status(500).json({
+      status: "error",
+      message: "Database connection failed",
+    });
+  }
 });
 
 // Start server
