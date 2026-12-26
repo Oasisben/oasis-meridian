@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { loginSchema } from "../validators/auth.validators.js";
+import { loginSchema } from "../validators/auth.validator.js";
 import { loginUser } from "../services/auth.service.js";
 
 const router = Router();
