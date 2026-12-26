@@ -3,6 +3,7 @@ import express from "express";
 import { prisma } from "./lib/prisma.js";
 import authRoutes from "./routes/auth.routes.js";
 import leadsRoutes from "./routes/leads.routes.js";
+import usersRoutes from "./routes/users.routes.js";
 
 const app = express();
 const PORT = 5000;
@@ -13,7 +14,7 @@ app.use(express.json());
 // Routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/leads", leadsRoutes);
-
+app.use("/api/v1/users", usersRoutes);
 // Health check endpoint
 app.get("/api/health", (req, res) => {
   res.status(200).json({
