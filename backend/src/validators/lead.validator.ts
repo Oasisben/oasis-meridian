@@ -8,7 +8,7 @@ const optionalText = z.preprocess(
   z.string().trim().optional()
 );
 
-const optionalEmail = z.preprocess(
+export const optionalEmail = z.preprocess(
   (value) =>
     typeof value === "string" && value.trim() === ""
       ? undefined
