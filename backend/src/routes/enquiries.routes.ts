@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
+import { processEnquiry } from "../services/extraction.service.js";
 import { createEnquirySchema } from "../validators/enquiry.validator.js";
 
 const router = Router();
@@ -32,14 +33,18 @@ router.post("/", async (req, res) => {
     });
 
     // One nested write: the lead and enquiry are saved together or not at all
-    await prisma.lead.create({
+    const lead = await prisma.lead.create({
       data: {
         ...contact,
         source: "WEBSITE",
         createdById: intakeUser.id,
         enquiries: { create: { message } },
       },
+      include: { enquiries: true },
     });
+
+    // Not awaited: the visitor gets a reply without waiting for the AI
+    void processEnquiry(lead.enquiries[0]!.id);
 
     return res.status(201).json({
       status: "success",
