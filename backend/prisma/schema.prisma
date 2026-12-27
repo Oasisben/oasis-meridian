@@ -58,6 +58,8 @@ model Lead {
   @@index([status, createdAt])
   @@index([source])
   @@index([phone])
+
+  enquiries Enquiry[]
   
 }
 
@@ -186,3 +188,22 @@ enum ActivityStatus {
   CANCELLED
 }
 
+enum ExtractionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model Enquiry {
+  id               String           @id @default(uuid())
+  message          String
+  extractionStatus ExtractionStatus @default(PENDING)
+  extracted        Json?
+  extractionModel  String?
+  createdAt        DateTime         @default(now())
+
+  leadId String
+  lead   Lead   @relation(fields: [leadId], references: [id])
+
+  @@index([leadId])
+}
