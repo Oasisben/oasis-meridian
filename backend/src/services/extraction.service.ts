@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma.js";
 import { extractionSchema } from "../validators/extraction.validator.js";
+import { assignLead } from "./routing.service.js";
 import { scoreLead } from "./scoring.service.js";
 import { fakeProvider } from "./ai/fake.provider.js";
 import { geminiProvider } from "./ai/gemini.provider.js";
@@ -59,5 +60,15 @@ export async function processEnquiry(enquiryId: string) {
     await prisma.enquiry
       .update({ where: { id: enquiryId }, data: { extractionStatus: "FAILED" } })
       .catch((e) => console.error("Could not mark enquiry as failed:", e));
+  }
+
+  // Runs even if extraction failed: every enquiry still needs an owner
+  try {
+    const { leadId } = await prisma.enquiry.findUniqueOrThrow({
+      where: { id: enquiryId },
+    });
+    await assignLead(leadId);
+  } catch (error) {
+    console.error("Assignment failed:", error);
   }
 }
