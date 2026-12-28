@@ -1,5 +1,6 @@
 import { prisma } from "../lib/prisma.js";
 import { extractionSchema } from "../validators/extraction.validator.js";
+import { scoreLead } from "./scoring.service.js";
 import { fakeProvider } from "./ai/fake.provider.js";
 import { geminiProvider } from "./ai/gemini.provider.js";
 
@@ -10,6 +11,7 @@ export async function processEnquiry(enquiryId: string) {
   try {
     const enquiry = await prisma.enquiry.findUniqueOrThrow({
       where: { id: enquiryId },
+      include: { lead: true },
     });
 
     const data = extractionSchema.parse(await provider.extract(enquiry.message));
@@ -20,6 +22,8 @@ export async function processEnquiry(enquiryId: string) {
         enquiry.message.includes(quote)
       )
     );
+
+    const { score, priority, reasons } = scoreLead(data, Boolean(enquiry.lead.email));
 
     // Both updates succeed or neither does. "undefined" leaves a column alone
     await prisma.$transaction([
@@ -34,6 +38,9 @@ export async function processEnquiry(enquiryId: string) {
       prisma.lead.update({
         where: { id: enquiry.leadId },
         data: {
+          score,
+          priority,
+          scoreReasons: reasons,
           transactionType: data.transactionType ?? undefined,
           propertyType: data.propertyType ?? undefined,
           preferredLocation: data.preferredLocation ?? undefined,

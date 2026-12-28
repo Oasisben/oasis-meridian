@@ -43,6 +43,9 @@ model Lead {
   budgetMin       Decimal?        @db.Decimal(15, 2)
   budgetMax       Decimal?        @db.Decimal(15, 2)
   timeline        String?
+  score              Int?
+  priority           LeadPriority?
+  scoreReasons       Json?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -206,4 +209,10 @@ model Enquiry {
   lead   Lead   @relation(fields: [leadId], references: [id])
 
   @@index([leadId])
+}
+
+enum LeadPriority {
+  HIGH
+  MEDIUM
+  LOW
 }
