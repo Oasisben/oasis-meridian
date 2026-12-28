@@ -1,9 +1,10 @@
 import { prisma } from "../lib/prisma.js";
 import { extractionSchema } from "../validators/extraction.validator.js";
 import { fakeProvider } from "./ai/fake.provider.js";
+import { geminiProvider } from "./ai/gemini.provider.js";
 
-// Swapping to a real AI later means changing this one line
-const provider = fakeProvider;
+// Uses the real AI when a key is set, otherwise the free fake
+const provider = process.env.GEMINI_API_KEY ? geminiProvider : fakeProvider;
 
 export async function processEnquiry(enquiryId: string) {
   try {
