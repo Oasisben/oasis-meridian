@@ -2,11 +2,8 @@ import { prisma } from "../lib/prisma.js";
 import { extractionSchema } from "../validators/extraction.validator.js";
 import { assignLead } from "./routing.service.js";
 import { scoreLead } from "./scoring.service.js";
-import { fakeProvider } from "./ai/fake.provider.js";
-import { geminiProvider } from "./ai/gemini.provider.js";
-
-// Uses the real AI when a key is set, otherwise the free fake
-const provider = process.env.GEMINI_API_KEY ? geminiProvider : fakeProvider;
+import { createFollowUp } from "./followup.service.js";
+import { ai as provider } from "./ai/index.js";
 
 export async function processEnquiry(enquiryId: string) {
   try {
@@ -64,11 +61,12 @@ export async function processEnquiry(enquiryId: string) {
 
   // Runs even if extraction failed: every enquiry still needs an owner
   try {
-    const { leadId } = await prisma.enquiry.findUniqueOrThrow({
+    const { leadId, message } = await prisma.enquiry.findUniqueOrThrow({
       where: { id: enquiryId },
     });
     await assignLead(leadId);
+    await createFollowUp(leadId, message);
   } catch (error) {
-    console.error("Assignment failed:", error);
+    console.error("Assignment or follow-up failed:", error);
   }
 }

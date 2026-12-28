@@ -5,6 +5,7 @@ import authRoutes from "./routes/auth.routes.js";
 import leadsRoutes from "./routes/leads.routes.js";
 import usersRoutes from "./routes/users.routes.js";
 import enquiriesRoutes from "./routes/enquiries.routes.js";
+import followUpsRoutes from "./routes/followups.routes.js";
 
 const app = express();
 const PORT = 5000;
@@ -17,6 +18,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/leads", leadsRoutes);
 app.use("/api/v1/users", usersRoutes);
 app.use("/api/v1/enquiries", enquiriesRoutes);
+app.use("/api/v1/follow-ups", followUpsRoutes);
 
 // Health check endpoint
 app.get("/api/health", (req, res) => {

@@ -1,8 +1,11 @@
-import type { ExtractionProvider } from "./provider.js";
+import type { AiProvider } from "./provider.js";
 
 // Stand-in for a real AI: simple pattern matching, free and predictable
-export const fakeProvider: ExtractionProvider = {
+export const fakeProvider: AiProvider = {
   name: "fake",
+  async draftReply({ customerName, repName }) {
+    return `Hello ${customerName}, this is ${repName}. Thank you for your enquiry. When is a good time to discuss what you need?`;
+  },
   async extract(message) {
     const evidence: Record<string, string> = {};
     const find = (field: string, pattern: RegExp) => {
