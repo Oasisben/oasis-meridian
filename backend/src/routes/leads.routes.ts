@@ -1,6 +1,7 @@
 
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
+import { followUpState } from "../services/escalation.service.js";
 import { createLeadSchema } from "../validators/lead.validator.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 
@@ -9,16 +10,45 @@ const router = Router();
 // Get all leads
 router.get("/", authenticate, async (req, res) => {
   try {
+    const user = req.user!;
+
     const leads = await prisma.lead.findMany({
-      orderBy: {
-        createdAt: "desc",
+      // Admins see every lead; a sales rep sees only the ones assigned to them
+      where:
+        user.role === "ADMIN"
+          ? {}
+          : { assignments: { some: { userId: user.id, endedAt: null } } },
+      include: {
+        assignments: {
+          where: { isPrimary: true, endedAt: null },
+          select: { user: { select: { name: true } } },
+        },
+        activities: {
+          where: { type: "FOLLOW_UP", status: "PENDING" },
+          orderBy: { dueAt: "asc" },
+          take: 1,
+        },
       },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const data = leads.map(({ assignments, activities, ...lead }) => {
+      const next = activities[0];
+
+      return {
+        ...lead,
+        repName: assignments[0]?.user.name ?? null,
+        dueAt: next?.dueAt ?? null,
+        ...(next
+          ? followUpState({ ...next, lead })
+          : { isOverdue: false, isEscalated: false }),
+      };
     });
 
     return res.status(200).json({
       status: "success",
-      results: leads.length,
-      data: leads,
+      results: data.length,
+      data,
     });
   } catch (error) {
     console.error("Failed to fetch leads:", error);
