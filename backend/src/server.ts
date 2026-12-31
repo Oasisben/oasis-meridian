@@ -1,5 +1,5 @@
 
-import express from "express";
+import express, { type ErrorRequestHandler } from "express";
 import { prisma } from "./lib/prisma.js";
 import authRoutes from "./routes/auth.routes.js";
 import leadsRoutes from "./routes/leads.routes.js";
@@ -8,7 +8,7 @@ import enquiriesRoutes from "./routes/enquiries.routes.js";
 import followUpsRoutes from "./routes/followups.routes.js";
 
 const app = express();
-const PORT = 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
 // Middleware
 app.use(express.json());
@@ -46,7 +46,32 @@ app.get("/api/db-health", async (req, res) => {
   }
 });
 
+// Anything no route handled gets JSON, not an HTML page
+app.use((_req, res) => {
+  res.status(404).json({ status: "error", message: "Not found" });
+});
+
+const handleError: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  // Errors such as malformed JSON carry their own 4xx status
+  const status = error.status >= 400 && error.status < 500 ? error.status : 500;
+  if (status === 500) console.error(error);
+
+  res.status(status).json({
+    status: "error",
+    message: status === 500 ? "Something went wrong" : "Invalid request",
+  });
+};
+app.use(handleError);
+
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, (error) => {
+  // Without this, a busy port still printed "Server running"
+  if (error) {
+    console.error(`Could not start on port ${PORT}:`, error.message);
+    process.exit(1);
+  }
+
   console.log(`Server running on http://localhost:${PORT}`);
 });

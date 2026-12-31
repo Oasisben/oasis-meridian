@@ -1,34 +1,34 @@
-@'
-# Oasis Meridian
+# Oasis Meridian: Lead Intelligence & Follow-up Automation
 
-Business Systems & Technology Solutions.
+A demonstration of how a business can stop losing enquiries. A customer writes in their own words; the system extracts the details, scores the lead by clear rules, assigns a sales rep, drafts a reply and flags it if nobody follows up.
 
-Oasis Meridian explores practical technology solutions that help businesses improve their operations through software implementation, system integration, workflow improvement, and intelligent automation.
+AI reads and drafts. Business rules score, route and escalate. Nothing is sent to a customer automatically.
 
-## Current Project
+**Built with** React, TypeScript, Vite, Tailwind CSS, Express 5, Zod, Prisma, PostgreSQL and Gemini.
 
-Real Estate Sales Operations
+## Run it locally
 
-A prototype application exploring lead management, sales workflows, inspection coordination, and business reporting for real estate agencies.
+You need Node.js and PostgreSQL.
 
-## Technology Stack
+```bash
+cd backend
+npm install
+cp .env.example .env   # then fill in your values
+npx prisma migrate dev
+npx prisma generate
+npx tsx src/scripts/seed-admin.ts
+npx tsx src/scripts/seed-reps.ts   # sample reps
+npm run dev
+```
 
-### Frontend
-- React
-- TypeScript
-- Vite
+In a second terminal:
 
-### Backend
-- Node.js
-- Express
-- TypeScript
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-### Database
-- PostgreSQL
-- Prisma
+The enquiry form is at `http://localhost:5173` and the team sign-in at `/login`.
 
-## Project Structure
-
-- frontend/ - Web application
-- backend/ - API and business logic
-'@ | Set-Content -Path README.md -Encoding utf8
+This is a demonstration. Use made-up details only.
