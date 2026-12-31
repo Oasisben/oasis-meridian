@@ -23,6 +23,7 @@ router.get("/", authenticate, async (req, res) => {
           where: { isPrimary: true, endedAt: null },
           select: { user: { select: { name: true } } },
         },
+        enquiries: { orderBy: { createdAt: "desc" }, take: 1, select: { message: true } },
         activities: {
           where: { type: "FOLLOW_UP", status: "PENDING" },
           orderBy: { dueAt: "asc" },
@@ -32,13 +33,16 @@ router.get("/", authenticate, async (req, res) => {
       orderBy: { createdAt: "desc" },
     });
 
-    const data = leads.map(({ assignments, activities, ...lead }) => {
+    const data = leads.map(({ assignments, activities, enquiries, ...lead }) => {
       const next = activities[0];
 
       return {
         ...lead,
         repName: assignments[0]?.user.name ?? null,
         dueAt: next?.dueAt ?? null,
+        message: enquiries[0]?.message ?? null,
+        followUpId: next?.id ?? null,
+        reply: next?.description ?? null,
         ...(next
           ? followUpState({ ...next, lead })
           : { isOverdue: false, isEscalated: false }),
